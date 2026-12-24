@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>눈사람 만들기</title>
+<meta name="claude:search" content="눈사람 만들기는 타이밍 잠입 아케이드 게임이다. 유리문의 움직임을 살피며 탭해서 눈사람을 끝없이 만들고 점수를 쌓는다. 겨울밤 분위기의 모바일·PC용 게임이다.">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--page:#e8eff7;--ink:#1d2b4a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0f1830;--ink:#eef4ff;color-scheme:dark}}
+:root[data-theme=dark]{--page:#0f1830;--ink:#eef4ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font-family:Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{max-width:520px;margin:auto}
+h1{font-size:1.6rem;font-weight:400;text-align:center}
+.hud{display:flex;justify-content:space-between;font-size:1.3rem;padding:6px 4px;font-variant-numeric:tabular-nums}
+#game{position:relative;height:min(640px,calc(100dvh - 130px));min-height:440px;border-radius:18px;overflow:hidden;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;color:#1d2b4a;background:linear-gradient(#34487a 0 68%,#f4f8ff 68%)}
+.slot{position:absolute;background:center/contain no-repeat;display:flex;align-items:center;justify-content:center;text-align:center}
+.slot.has>*{display:none}
+.slot.has{background-color:transparent!important;border-color:transparent!important;box-shadow:none!important}
+#bg{inset:0;background-size:cover}
+#door{right:5%;top:3%;width:32%;height:48%}
+.door{width:100%;height:100%;background:linear-gradient(115deg,#bfe0f5 40%,#e6f6ff 40% 55%,#bfe0f5 55%);border:7px solid #e9edf3;border-radius:4px;position:relative;overflow:hidden}
+#doorOpen{display:none}
+#doorOpen .door{background:#ffe9a8}
+#doorOpen .door:before{content:"";position:absolute;inset:0;background:#bfe0f5;border-right:6px solid #e9edf3;animation:slide var(--open,.8s) linear forwards}
+@keyframes slide{to{transform:translateX(-65%)}}
+.opening #doorOpen,.in #doorOpen{display:flex}
+.opening #door,.in #door{display:none}
+.in #doorOpen .door:before{animation:none;transform:translateX(-65%)}
+#fx{position:absolute;right:5%;top:3%;width:32%;height:48%;pointer-events:none;z-index:1}
+.opening #fx,.in #fx{display:none}
+#handle{position:absolute;left:10%;top:50%;width:10px;height:36px;border-radius:5px;background:#e0a020;border:2px solid #6b4a10;transform-origin:50% 15%}
+[data-hint=handle] #handle{animation:jiggle .22s infinite alternate}
+@keyframes jiggle{from{transform:rotate(-8deg)}to{transform:rotate(45deg)}}
+#shadow{position:absolute;left:22%;bottom:4%;width:56%;height:72%;border-radius:50% 50% 8px 8px;background:#1d2b4a;opacity:0;filter:blur(3px)}
+[data-hint=sil] #shadow{opacity:.55;transition:opacity .4s;animation:sway 1s infinite alternate}
+@keyframes sway{to{transform:translateX(8%)}}
+#juhan{right:5%;top:8%;width:32%;height:58%;display:none;z-index:2}
+.in #juhan{display:flex}
+.person{width:80%;height:100%;border-radius:45% 45% 10px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.1rem}
+#juhan .person{background:#222a3d;color:#fff;border:3px solid #e5484d}
+.minjae{left:4%;bottom:27%;width:34%;height:34%}
+.minjae .person{background:#ff9f8a}
+#make{display:none}
+.making #make{display:flex}
+.making #idle{display:none}
+#zone{position:absolute;right:6%;bottom:19%;width:52%;height:34%;border:3px dashed #7fa3d6;border-radius:20px}
+#ball{inset:4px;transform-origin:50% 100%;transform:scale(0)}
+.safe #ball,.hint #ball{transition:transform .15s ease-out}
+.round{display:block;border-radius:50%;background:#fff;border:3px solid #9bb8e0;box-shadow:inset -8px -10px 0 #dbe8fa;width:120px;height:120px}
+.snow4{display:flex;flex-direction:column;align-items:center}
+.snow4 .round{width:100px;height:90px}
+.snow4 .round:first-child{width:65px;height:60px;margin-bottom:-10px;z-index:1;background:radial-gradient(circle at 35% 40%,#1d2b4a 4px,#0000 5px),radial-gradient(circle at 65% 40%,#1d2b4a 4px,#0000 5px),#fff}
+#rack{position:absolute;left:4px;right:4px;bottom:4px;height:17%;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;--s:44px}
+#rack .slot{position:relative;width:var(--s);height:calc(var(--s)*1.2);align-items:flex-end}
+.mini{display:block;width:80%;height:90%;transform-origin:bottom;background:radial-gradient(circle at 42% 22%,#1d2b4a 0 4%,#0000 6%),radial-gradient(circle at 58% 22%,#1d2b4a 0 4%,#0000 6%),radial-gradient(ellipse 30% 23% at 50% 25%,#fff 96%,#0000),radial-gradient(ellipse 48% 33% at 50% 68%,#fff 96%,#0000)}
+.over{position:absolute;inset:0;z-index:5;background:#fffffff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;cursor:default}
+.over[hidden]{display:none}
+.over h2{font-weight:400;font-size:1.6rem}
+.art{position:relative;width:70%;height:40%}
+button{font:inherit;font-size:1.3rem;padding:12px 34px;border:0;border-radius:99px;background:#2f6fe0;color:#fff;cursor:pointer}
+button:disabled{opacity:.5}
+#boss{display:none;position:absolute;left:8px;top:8px;width:58%;padding:10px;border-radius:12px;background:#fff;text-align:center;font-size:1.25rem;z-index:3;pointer-events:none}
+.boss #boss{display:block}
+.bar{height:16px;margin-top:6px;border-radius:9px;background:#dbe8fa;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#2f6fe0}
+.bar.time{height:7px}.bar.time i{background:#e5484d}
+.boss #doorOpen,.smash #doorOpen{display:flex}
+.boss #door,.smash #door,.boss #fx,.smash #fx{display:none}
+.boss #juhan,.smash #juhan{display:flex;transition:right .3s}
+.boss #juhan{right:22%}
+.smash #juhan{right:30%;top:36%;animation:stomp .3s infinite alternate}
+@keyframes stomp{to{transform:translateY(8%) rotate(-6deg)}}
+.smash #rack .slot{animation:smash .7s ease-in forwards}
+.smash #rack .slot:nth-child(3n+2){animation-delay:.3s}
+.smash #rack .slot:nth-child(3n){animation-delay:.6s}
+.smash #zone{animation:smash .7s ease-in forwards}
+@keyframes smash{30%{transform:rotate(-20deg) translateY(-12px)}to{transform:translateY(14px) scale(1.3,.15);opacity:.35}}
+#game.boss{touch-action:none}
+.bar:first-of-type{height:24px}
+#gauge{background:linear-gradient(90deg,#2f6fe0,#35c6e8,#ffd45c);transition:width .14s cubic-bezier(.3,2,.5,1)}
+</style>
+</head>
+<body>
+<main>
+<h1>눈사람 만들기</h1>
+<div class="hud"><span id="count">☃ 0</span><span id="score">0점</span><span id="time">00:00.00</span></div>
+<div id="game">
+  <div class="slot" id="bg" data-img="background"></div>
+  <div class="slot" id="door" data-img="doorClosed"><div class="door"></div></div>
+  <div class="slot" id="doorOpen" data-img="doorOpening"><div class="door"></div></div>
+  <div id="fx"><div id="shadow"></div><div id="handle"></div></div>
+  <div class="slot" id="juhan" data-img="juhan"><div class="person">차주한<br>👀</div></div>
+  <div class="slot minjae" id="idle" data-img="minjaeIdle"><div class="person">강민재<br>🙂</div></div>
+  <div class="slot minjae" id="make" data-img="minjaeMake"><div class="person">강민재<br>🧤</div></div>
+  <div id="zone"><div class="slot" id="ball"></div></div>
+  <div id="rack"></div>
+
+  <div id="boss">눈사람을 지키자!<div class="bar"><i id="gauge"></i></div><div id="percent">0%</div><div class="bar time"><i id="left"></i></div></div>
+  <div class="over" id="start">
+    <h2>눈사람을 최대한<br>많이 만들자</h2>
+    <p>점선 안을 연타하세요.<br>차주한에게 들키면 끝!</p>
+    <button>게임 시작</button>
+  </div>
+  <div class="over" id="fail" hidden>
+    <div class="slot art" data-img="fail"><div class="person" style="background:#222a3d;color:#fff">차주한 💢</div></div>
+    <h2>"강 변. 눈 사람 당장 치워."</h2><p id="result"></p>
+    <button>다시 하기</button>
+  </div>
+</div>
+</main>
+<script>
+// ===== 여기만 고치면 됩니다 =====
+const IMAGES = {
+  background:'images/background.png',
+  minjaeIdle:'images/minjae_idle.png',
+  minjaeMake:'images/minjae_make.png',
+  snow1:'images/snowball_1.png',
+  snow2:'images/snowball_2.png',
+  snow3:'images/snowball_3.png',
+  snow4:'images/snowball_4.png',
+  doorClosed:'images/door_closed.png',
+  doorOpening:'images/door_opening.png',
+  juhan:'images/juhan.png',
+  success:'images/success.png',
+  fail:'images/fail.png'
+};
+// 등장 간격: 문이 닫힌 뒤 차주한이 다시 나올 때까지(ms). 예고와 문 열림 시간 포함
+const GAP = {
+  min:1000,
+  max:7000,        // 절대 넘지 않음
+  short:2500,      // 이보다 짧으면 '짧은 간격'
+  afterShort:3500, // 짧은 간격 다음에는 최소 이만큼
+  rampSec:60,      // 작을수록 빨리 어려워짐
+  maxBias:4        // 짧은 간격으로 쏠리는 정도의 상한 (클수록 어려움)
+};
+// 차주한이 베란다에 머무는 시간(ms) 최소, 최대
+const STAY = [1200,2400];
+// 보스전 (시간 단위 ms)
+const BOSS = {
+  first:90000,          // 첫 번째: 1분 30초
+  second:150000,        // 두 번째: 2분 30초
+  gap:[30000,90000],    // 세 번째부터: 이전 보스전 종료 후 랜덤
+  limit:5000,           // 제한 시간
+  taps:50,              // 게이지 100%에 필요한 연타 수
+  smash:1800            // 눈사람 부수는 연출 시간
+};
+const RULES = {
+  tapsPerSnowman:35,    // 눈사람 1개에 필요한 클릭 수
+  opening:[700,1100],   // 문 열리는 시간 = 반응할 여유
+  closing:400,          // 문 닫히는 시간
+  hint:[600,1200],      // 문고리/실루엣 예고 시간 (이때는 제작 가능)
+  sizes:[[.7,0],[.85,1],[1,2]]  // 눈사람 [크기, 추가 점수], 랜덤
+};
+// ================================
+
+const $ = s => document.querySelector(s);
+const game = $('#game'), ball = $('#ball'), rack = $('#rack');
+const rand = ([a,b]) => a + Math.random()*(b-a);
+const loaded = {};
+
+function paint(el,key){
+  el.dataset.img = key;
+  el.classList.toggle('has', !!loaded[key]);
+  el.style.backgroundImage = loaded[key] ? `url("${IMAGES[key]}")` : '';
+}
+for (const [key,src] of Object.entries(IMAGES)){
+  const im = new Image();
+  im.onload = () => {
+    loaded[key] = true;
+    document.querySelectorAll(`[data-img="${key}"]`).forEach(el => paint(el,key));
+  };
+  im.src = src;
+}
+
+const round = size => `<i class="round" style="width:${size}px;height:${size}px"></i>`;
+const snowman = '<div class="snow4"><i class="round"></i><i class="round"></i></div>';
+function setBall(stage){
+  if (!stage){ ball.style.transform='scale(0)'; return; }
+  ball.innerHTML = stage===4 ? snowman : round(120);
+  paint(ball,'snow'+stage);
+}
+
+// phase: ready | safe | opening | in | closing | over
+let phase='ready', start=0, until=0, taps=0, done=0, score=0, poseUntil=0, raf=0, pattern='', openMs=0, hintMs=0, lastShort=false;
+let best=0;
+try { best = Number(localStorage.getItem('snowman-best'))||0; } catch {}
+
+function setPhase(p,now){
+  phase = p;
+  game.className = p;
+  let ms;
+  if (p==='safe'){
+    pattern = ['sudden','handle','sil'][Math.floor(Math.random()*3)];
+    // bias 1이면 1~5초가 고르게, 커질수록 짧은 값이 자주 나옴
+    const bias = Math.min(GAP.maxBias, 1+(now-start)/1000/GAP.rampSec);
+    const lo = lastShort ? GAP.afterShort : GAP.min;
+    const gap = lo + (GAP.max-lo)*Math.random()**bias;
+    lastShort = gap < GAP.short;
+    openMs = Math.min(rand(RULES.opening), gap);
+    hintMs = pattern==='sudden' ? 0 : Math.min(rand(RULES.hint), gap-openMs);
+    ms = gap-openMs-hintMs;
+  } else if (p==='opening'){
+    ms = openMs;
+    game.style.setProperty('--open', ms+'ms');
+  } else ms = p==='in' ? rand(STAY) : p==='hint' ? hintMs : RULES.closing;
+  game.dataset.hint = p==='hint' ? pattern : '';
+  until = now+ms;
+}
+let bossAt=0, bossEnd=0, bossTaps=0, bossCount=0;
+function startBoss(now){
+  phase = 'boss';
+  game.className = 'boss';
+  game.dataset.hint = '';
+  bossTaps = 0;
+  bossEnd = now+BOSS.limit;
+  $('#gauge').style.width = '0';
+  $('#percent').textContent = '0%';
+  $('#left').style.width = '100%';
+}
+function winBoss(now){
+  bossCount++;
+  bossAt = bossCount===1 ? start+BOSS.second : now+rand(BOSS.gap);
+  lastShort = true;                  // 보스전 직후에는 바로 나오지 않음
+  setPhase('safe',now);
+}
+function loseBoss(now){
+  showTime(now);
+  cancelAnimationFrame(raf);
+  phase = 'smash';
+  game.className = 'smash';
+  setTimeout(finish, BOSS.smash);
+}
+function next(now){
+  setPhase({safe: pattern==='sudden'?'opening':'hint', hint:'opening', opening:'in', in:'closing', closing:'safe'}[phase], now);
+}
+function showTime(now){
+  const c = Math.floor((now-start)/10), two = n => String(n).padStart(2,'0');
+  $('#time').textContent = `${two(Math.floor(c/6000))}:${two(Math.floor(c/100)%60)}.${two(c%100)}`;
+}
+function tick(now){
+  if (phase==='over' || phase==='smash') return;
+  showTime(now);
+  if (phase!=='boss' && now>=bossAt) startBoss(now);
+  if (phase==='boss'){
+    if (now>=bossEnd) return loseBoss(now);
+    $('#left').style.width = (bossEnd-now)/BOSS.limit*100+'%';
+  } else if (now>=until) next(now);
+  if (now>=poseUntil) game.classList.remove('making');
+  raf = requestAnimationFrame(tick);
+}
+function hud(){
+  $('#count').textContent = `☃ ${done}`;
+  $('#score').textContent = `${score}점`;
+}
+function reset(){
+  cancelAnimationFrame(raf);
+  taps = done = score = poseUntil = 0;
+  hud();
+  rack.innerHTML = '';
+  rack.style.setProperty('--s','44px');
+  setBall(0);
+  document.querySelectorAll('.over').forEach(o => o.hidden = true);
+  lastShort = false;
+  start = performance.now();
+  showTime(start);
+  setPhase('safe',start);
+  bossCount = 0;
+  bossAt = start+BOSS.first;
+  raf = requestAnimationFrame(tick);
+}
+function finish(){
+  phase = 'over';
+  cancelAnimationFrame(raf);
+  const record = score>best;
+  if (record){ best = score; try { localStorage.setItem('snowman-best',best); } catch {} }
+  $('#result').innerHTML = `눈사람 ${done}개<br>생존 시간 ${$('#time').textContent}<br>최종 점수 ${score}점<br>최고 점수 ${best}점${record?' (신기록!)':''}`;
+  $('#fail').hidden = false;
+  const btn = $('#fail button');
+  btn.disabled = true;
+  setTimeout(() => btn.disabled = false, 800);
+}
+function addSnowman(){
+  const [size,bonus] = RULES.sizes[Math.floor(Math.random()*RULES.sizes.length)];
+  done++;
+  score += 1+bonus;
+  rack.insertAdjacentHTML('beforeend', `<div class="slot"><i class="mini" style="transform:scale(${size})"></i></div>`);
+  const el = rack.lastChild;
+  paint(el,'snow4');
+  if (loaded.snow4) el.style.backgroundSize = `${size*100}%`;
+  el.style.backgroundPosition = 'bottom';
+  // 많아지면 모두 보이도록 크기를 줄임
+  let w = 44;
+  while (w>6 && Math.floor(rack.clientWidth/w)*Math.floor(rack.clientHeight/(w*1.2)) < done) w--;
+  rack.style.setProperty('--s', w+'px');
+  hud();
+}
+
+// pointerdown만 사용: 누르고 있던 손가락은 아무 효과가 없음
+game.addEventListener('pointerdown', e => {
+  if (e.target.closest('.over') || phase==='over' || phase==='ready' || phase==='smash' || e.button>0) return;
+  e.preventDefault();
+  const now = performance.now();
+  if (phase!=='boss' && now>=bossAt) startBoss(now);
+  if (phase==='boss'){              // 화면 어디를 눌러도 게이지 상승
+    if (now>=bossEnd) return loseBoss(now);
+    bossTaps++;
+    const ratio = Math.min(1, bossTaps/BOSS.taps);
+    $('#gauge').style.width = ratio*100+'%';
+    $('#percent').textContent = Math.round(ratio*100)+'%';
+    const shake = (bossTaps%2 ? 1 : -1)*(2+ratio*5);
+    $('#boss').animate([{transform:`translateX(${shake}px) scale(${1.04+ratio*.06})`},{transform:'none'}], 120);
+    $('.bar').animate([{filter:'brightness(1.6)',transform:'scaleY(1.4)'},{filter:'none',transform:'none'}], 150);
+    if (bossTaps>=BOSS.taps) winBoss(now);
+    return;
+  }
+  if (now>=until) next(now);
+  if (phase==='in'){ showTime(now); return finish(); }
+  if ((phase!=='safe' && phase!=='hint') || !e.target.closest('#zone')) return;
+
+  const need = RULES.tapsPerSnowman;
+  taps++;
+  game.classList.add('making');
+  poseUntil = now+300;
+  if (taps < need){
+    setBall(Math.min(3, 1+Math.floor(taps*3/need)));
+    ball.style.transform = `scale(${.15+.85*taps/need})`;
+    return;
+  }
+  taps = 0;
+  setBall(0);
+  addSnowman();
+});
+document.querySelectorAll('button').forEach(b => b.addEventListener('click', reset));
+game.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>
